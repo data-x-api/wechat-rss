@@ -15,6 +15,7 @@ import os
 import re
 import sys
 import time
+import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
 from email.utils import format_datetime
@@ -22,7 +23,7 @@ from html import escape as html
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 from xml.sax.saxutils import escape, quoteattr
 
 API = "https://api.dataxapi.com/v1/"
@@ -35,6 +36,13 @@ class ApiError(Exception):
     pass
 
 
+class Stay(HTTPRedirectHandler):
+    """带着 Key 的请求不跟跳转：urllib 跳到别的域名也会带着它。"""
+
+    def redirect_request(self, *_):
+        return None
+
+
 class Api:
     def __init__(self, key: str):
         self.key, self.calls, self.failed, self.charged = key, 0, 0, Decimal(0)
@@ -42,12 +50,12 @@ class Api:
     def call(self, capability: str, **params) -> dict:
         request = Request(
             API + capability.replace(".", "/") + "?" + urlencode(params),
-            headers={"Authorization": f"Bearer {self.key}", "X-Source": SOURCE, "User-Agent": SOURCE},
+            headers={"Authorization": f"Bearer {self.key}", "X-Source": SOURCE, "User-Agent": SOURCE, "Idempotency-Key": str(uuid.uuid4())},  # 重试还是这一个编号，不会扣两次
         )
         for last in (False, True):
             self.calls += 1
             try:
-                with urlopen(request, timeout=120) as response:
+                with build_opener(Stay).open(request, timeout=120) as response:
                     body = json.load(response)
                 self.charged += Decimal(str(body.get("meta", {}).get("billing", {}).get("amount") or 0))
                 return body
@@ -128,6 +136,8 @@ def main() -> int:
     parser.add_argument("--site-url", default="", help="这个目录的网址，写进 OPML，如 https://you.github.io/wechat-rss")
     args = parser.parse_args()
 
+    if not args.feeds.is_file():
+        sys.exit(f"没有这个名单：{args.feeds}。建一个文本文件，每行一个公众号名字或 gh_ 编号")
     wanted = [line.strip() for line in args.feeds.read_text(encoding="utf-8").splitlines() if line.strip() and not line.startswith("#")]
     if not wanted:
         print(f"{args.feeds} 里没有公众号。每行写一个名字或 gh_ 编号。", file=sys.stderr)

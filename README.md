@@ -13,7 +13,7 @@ export DATAXAPI_API_KEY=dx_...
 python3 wechat_rss.py feeds.txt --out docs
 ```
 
-Key 在这里[注册](https://dataxapi.com/zh/signin/?button=gh-wechat-rss)领（可免费试用，最多 333 次）。
+Key 在这里[注册](https://dataxapi.com/zh/signin/?button=gh-wechat-rss)领（注册送 $0.10 试用，够取 5 次，不用绑卡）。
 
 跑完 `docs/` 里每个号一个 `.xml`，还有一份能一次导入阅读器的 `feeds.opml`。样子见 [sample/36kr.xml](sample/36kr.xml)。
 
@@ -54,6 +54,36 @@ $ python3 wechat_rss.py feeds.txt --out docs     # 再跑一遍：编号已经�
 36氪（gh_240fbf8b33e4）：新文章 0 篇，订阅源共 39 篇
 调用 1 次，其中失败 0 次（不扣费），实际扣费 $0.0200
 ```
+
+## 从 wewe-rss 换过来
+
+wewe-rss 的仓库在 2026 年 5 月 11 日归档，不再修。它靠你的微信读书账号，账号显示“失效”要重新扫码，显示“今日小黑屋”是被限制了，要等一天。这里不用任何账号，也就没有这两件事。
+
+1. 在 wewe-rss 里把订阅的公众号名字抄进 `feeds.txt`，每行一个。
+2. 先只放两三个号跑一次，看名字对不对：`python3 wechat_rss.py feeds.txt --out docs`。名字不一样时会列出相近的让你选。
+3. 阅读器里删掉旧的订阅，导入这次生成的 `docs/feeds.opml`。旧订阅源里的文章不会跟过来，新的从每个号最近一页文章开始。
+
+2026-12-24 真跑：名单写“36氪”和“晚点LatePost”，半分钟生成两个订阅源，共 51 篇文章，$0.08，其中一半是第一次按名字查编号的钱。
+
+| | wewe-rss | 这里 |
+|---|---|---|
+| 要什么 | 微信读书账号，扫码登录 | 一把 DataXAPI 的 Key |
+| 怎么部署 | Docker 加数据库 | 一个 Python 文件，定时跑，每个号每次 $0.02 |
+| 多久更新 | 按它的定时 | 你想多久跑一次就多久 |
+
+想要新文章直接推到飞书，照[这篇](https://github.com/data-x-api/dataxapi/blob/main/docs/zh/guides/wechat-to-rss-and-feishu.md)做。
+
+## 不想下载代码
+
+装了 [uv](https://docs.astral.sh/uv/) 的，一条命令：
+
+```bash
+export DATAXAPI_API_KEY=dx_...
+echo 36氪 > feeds.txt        # 每行一个公众号名字
+uvx --from https://github.com/data-x-api/wechat-rss/archive/refs/heads/main.tar.gz wechat-rss feeds.txt --out docs
+```
+
+也可以 `pipx install https://github.com/data-x-api/wechat-rss/archive/refs/heads/main.tar.gz`，参数都一样。
 
 ## 说明
 
