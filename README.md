@@ -80,10 +80,10 @@ wewe-rss 的仓库在 2026 年 5 月 11 日归档，不再修。它靠你的微�
 ```bash
 export DATAXAPI_API_KEY=dx_...
 echo 36氪 > feeds.txt        # 每行一个公众号名字
-uvx --from https://github.com/data-x-api/wechat-rss/archive/refs/heads/main.tar.gz wechat-rss feeds.txt --out docs
+uvx wechat-rss feeds.txt --out docs
 ```
 
-也可以 `pipx install https://github.com/data-x-api/wechat-rss/archive/refs/heads/main.tar.gz`，参数都一样。
+也可以 `pipx install wechat-rss`，参数都一样。
 
 ## 说明
 
